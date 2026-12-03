@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPIN & CHAOS — Live Party Game Show</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+          colors: {
+            midnight: '#090d16',
+            card: '#111827',
+            cardHover: '#1a243d',
+          },
+          animation: {
+            'pulse-fast': 'pulse 0.55s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'glow': 'glow 2s ease-in-out infinite alternate',
+            'alert-flash': 'alertFlash 0.9s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            glow: {
+              '0%': { boxShadow: '0 0 18px rgba(139, 92, 246, 0.6), 0 0 35px rgba(244, 63, 94, 0.35)' },
+              '100%': { boxShadow: '0 0 32px rgba(139, 92, 246, 0.95), 0 0 60px rgba(244, 63, 94, 0.65)' },
+            },
+            alertFlash: {
+              '0%': { borderColor: 'rgba(244, 63, 94, 0.85)', boxShadow: '0 0 30px rgba(244, 63, 94, 0.35)' },
+              '100%': { borderColor: 'rgba(251, 191, 36, 0.95)', boxShadow: '0 0 55px rgba(244, 63, 94, 0.7)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    @media (min-width: 1024px) {
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283556;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .tv-title {
+      font-size: clamp(1.1rem, 1.8vw, 1.65rem);
+    }
+    .modal-hero-title {
+      font-size: clamp(1.75rem, 3.6vw, 3.15rem);
+    }
+    .modal-body-text {
+      font-size: clamp(0.95rem, 1.35vw, 1.25rem);
+    }
+    .stakes-2x-bg {
+      background: radial-gradient(circle at center, rgba(245, 158, 11, 0.16) 0%, rgba(9, 13, 22, 1) 75%);
+    }
+    .stakes-3x-bg {
+      background: radial-gradient(circle at center, rgba(244, 63, 94, 0.2) 0%, rgba(9, 13, 22, 1) 75%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none transition-colors duration-500" id="appBody">
+
+  <!-- TOP COMPACT GAME SHOW HEADER BAR -->
+  <header class="w-full bg-[#111827]/95 border-b border-slate-800/90 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0 backdrop-blur-md">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-rose-500 flex items-center justify-center shadow-lg shadow-violet-600/30 font-display font-black text-lg">
+        🎡
+      </div>
+      <div>
+        <h1 class="font-display font-extrabold tv-title tracking-tight bg-gradient-to-r from-violet-400 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent leading-none">
+          SPIN &amp; CHAOS
+        </h1>
+        <p class="text-[11px] text-slate-400 font-semibold hidden sm:block">29-Player Live Party Showdown</p>
+      </div>
+    </div>
+
+    <!-- Controls Toolbar -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Spin Duration Selector -->
+      <div class="flex items-center bg-slate-950/90 border border-slate-700/80 rounded-xl p-0.5 text-[11px] sm:text-xs font-extrabold" title="Select Spin Suspense Duration">
+        <button onclick="setSpinDuration(5)" id="durBtn5"
+          class="px-2 py-1.5 rounded-lg transition text-slate-400 hover:text-white">
+          5s Quick
+        </button>
+        <button onclick="setSpinDuration(8.5)" id="durBtn8.5"
+          class="px-2.5 py-1.5 rounded-lg transition bg-violet-600 text-white shadow">
+          8.5s Dramatic
+        </button>
+        <button onclick="setSpinDuration(11)" id="durBtn11"
+          class="px-2 py-1.5 rounded-lg transition text-slate-400 hover:text-white">
+          11s Ultra
+        </button>
+      </div>
+
+      <!-- 2X / 3X STAKES Toggle -->
+      <button id="toggle2xBtn" onclick="toggleDoubleStakes()"
+        class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide border transition-all duration-200 bg-slate-900/90 border-slate-700 text-slate-300 hover:border-amber-400/60">
+        <span id="stakesDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span id="stakesBtnLabel">2X STAKES</span>
+      </button>
+
+      <!-- Secret Plot Twist Chaos Button -->
+      <button onclick="triggerPlotTwist()"
+        class="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 text-white shadow-lg shadow-rose-600/30 active:scale-95 transition-all">
+        <span>⚡</span>
+        <span>PLOT TWIST</span>
+      </button>
+
+      <!-- Edit Wheel Button -->
+      <button onclick="openEditorModal()"
+        class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95 transition-all">
+        <span>⚙️</span>
+        <span class="hidden md:inline">Edit Wheel</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button id="soundToggleBtn" onclick="toggleMute()" title="Mute / Unmute Sound Effects"
+        class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95 transition-all text-sm sm:text-base">
+        🔊
+      </button>
+
+      <!-- Reset Game Button -->
+      <button onclick="openResetModal()" title="Reset Game"
+        class="p-2 rounded-xl bg-slate-800/80 hover:bg-rose-950/80 text-slate-400 hover:text-rose-300 border border-slate-700/80 hover:border-rose-700/60 active:scale-95 transition-all text-xs sm:text-sm font-semibold px-2.5">
+        ↺ <span class="hidden xl:inline">Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT-SCREEN ARENA (16:9 TV Optimized, Zero Scroll on Desktop) -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / CENTER STAGE (60%): WHEEL & ACTIVE TURN -->
+    <section class="w-full lg:w-[60%] flex flex-col items-center justify-between p-3 sm:p-4 lg:py-3 relative overflow-hidden">
+      
+      <!-- Active Spinning Team Banner -->
+      <div class="w-full max-w-2xl flex items-center justify-between gap-2 bg-[#111827]/95 border border-slate-800 rounded-2xl px-4 py-2 shadow-xl z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex h-3 w-3 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+          <div class="truncate">
+            <span class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 font-bold block leading-none">Active Spinning Team</span>
+            <span id="currentTurnBanner" class="font-display font-extrabold text-base sm:text-xl text-white truncate block">
+              TEAM THUNDER
+            </span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="stakesBadgeBanner" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black tracking-wider animate-pulse">
+            🔥 2X STAKES
+          </span>
+          <span id="spinPhaseBadge" class="hidden px-2.5 py-1 rounded-lg bg-violet-500/25 border border-violet-400 text-violet-200 text-xs font-black tracking-wider uppercase animate-pulse">
+            SPINNING...
+          </span>
+          <button onclick="advanceTurn()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 transition">
+            Next Team ⏭
+          </button>
+        </div>
+      </div>
+
+      <!-- Wheel Canvas Container -->
+      <div id="wheelContainer" class="relative flex-1 w-full flex items-center justify-center my-1 min-h-[300px] sm:min-h-[360px]">
+        <canvas id="wheelCanvas" class="block max-w-full max-h-full cursor-pointer"></canvas>
+
+        <!-- Center Glowing SPIN Hub Button -->
+        <button id="spinBtn" onclick="spinWheel()"
+          class="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-600 to-rose-500 text-white font-display font-black text-sm sm:text-lg tracking-wider border-4 border-white/95 shadow-2xl animate-glow hover:scale-105 active:scale-95 transition-transform flex flex-col items-center justify-center z-20 cursor-pointer leading-tight">
+          <span>SPIN</span>
+          <span class="text-[8px] sm:text-[9px] font-sans font-extrabold opacity-90 tracking-widest">THE WHEEL</span>
+        </button>
+      </div>
+
+      <!-- Bottom Status & Prominent Spin Trigger Bar -->
+      <div class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 px-2 z-10">
+        <div class="flex items-center gap-3 text-xs text-slate-400 font-semibold">
+          <span id="activeSlicesCount">12 / 12 Challenges Active</span>
+          <button onclick="restoreAllSlices()" id="quickRestoreBtn" class="hidden text-cyan-400 hover:text-cyan-300 font-extrabold underline">
+            ↺ Restore All Slices
+          </button>
+        </div>
+
+        <button id="bottomSpinBtn" onclick="spinWheel()"
+          class="px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 hover:from-violet-500 hover:to-rose-400 text-white font-display font-black text-xs sm:text-sm tracking-wider shadow-lg shadow-fuchsia-600/30 active:scale-95 transition flex items-center gap-2">
+          <span>🎡 SPIN THE WHEEL</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] bg-black/35 rounded border border-white/20 font-sans">SPACE</kbd>
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT / BOTTOM PANEL (40%): LIVE TEAM SCOREBOARD -->
+    <aside class="w-full lg:w-[40%] bg-[#111827]/75 border-t lg:border-t-0 lg:border-l border-slate-800/90 p-3 sm:p-4 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between mb-2.5 shrink-0">
+        <div>
+          <h2 class="font-display font-extrabold text-lg sm:text-xl text-white flex items-center gap-2">
+            <span>🏆</span> LIVE SCOREBOARD
+          </h2>
+          <p class="text-[11px] text-slate-400">Click team name to rename • Click card to set turn</p>
+        </div>
+        <button id="addTeamBtn" onclick="addTeam()"
+          class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold transition active:scale-95">
+          + Add Team
+        </button>
+      </div>
+
+      <!-- Teams List -->
+      <div id="teamsContainer" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <!-- Team Cards Rendered via JS -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ALL-ROOM ENGAGEMENT PROMPT & COUNTDOWN TIMER MODAL -->
+  <!-- ===================================================================== -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-5">
+    <div class="w-full max-w-4xl bg-[#111827] border-2 border-violet-500/70 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+      
+      <!-- Modal Top Header -->
+      <div class="px-5 sm:px-7 py-3.5 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-600 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="modalCategoryBadge" class="px-3 py-1 rounded-full bg-black/40 text-white text-xs sm:text-sm font-black uppercase tracking-wider">
+            CROWD PARTICIPATION
+          </span>
+          <span id="modalStakesTag" class="hidden px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs sm:text-sm font-black uppercase tracking-wider animate-bounce">
+            🔥 2X STAKES ROUND
+          </span>
+        </div>
+        <span id="modalSpinningTeamTag" class="text-xs sm:text-sm font-extrabold text-white bg-black/30 px-3.5 py-1 rounded-xl border border-white/20">
+          Active Team: Team Thunder
+        </span>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
+        <!-- Challenge Hero Title -->
+        <h2 id="modalTitle" class="font-display font-black modal-hero-title text-white tracking-tight leading-none">
+          Silent Disco
+        </h2>
+
+        <!-- Dual Action Cards (TV Readable) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- Active Team Box -->
+          <div class="bg-slate-900/95 border-2 border-violet-500/50 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex items-center gap-2 text-violet-400 font-black text-xs sm:text-sm uppercase tracking-wider mb-1.5">
+              <span>🎯</span> ACTIVE TEAM ACTION
+            </div>
+            <p id="modalActiveTask" class="modal-body-text text-slate-100 font-semibold leading-snug">
+              Active team instructions here.
+            </p>
+          </div>
+
+          <!-- Room-Wide Involvement Box -->
+          <div class="bg-slate-900/95 border-2 border-emerald-500/50 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex items-center gap-2 text-emerald-400 font-black text-xs sm:text-sm uppercase tracking-wider mb-1.5">
+              <span>🔥</span> EVERYONE ELSE (ALL 29!)
+            </div>
+            <p id="modalRoomTask" class="modal-body-text text-slate-100 font-semibold leading-snug">
+              Room-wide sabotage or voting instructions here.
+            </p>
+          </div>
+        </div>
+
+        <!-- Built-in Countdown Timer Bar -->
+        <div id="timerBox" class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 transition-colors duration-300">
+          <div class="flex items-center gap-4">
+            <div id="timerDisplay" class="font-display font-black text-5xl sm:text-6xl text-cyan-400 tabular-nums tracking-tight">
+              00:30
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Countdown Timer</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setTimerPreset(15)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-700">15s</button>
+                <button onclick="setTimerPreset(30)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-700">30s</button>
+                <button onclick="setTimerPreset(45)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-700">45s</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            <button id="timerStartPauseBtn" onclick="toggleTimer()"
+              class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-lg shadow-emerald-500/25 active:scale-95 transition">
+              ▶ START
+            </button>
+            <button onclick="resetTimer()"
+              class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 active:scale-95 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Award Points Section -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black uppercase tracking-wider text-amber-400">
+              🏅 Award Round Points (<span id="awardMultiplierLabel">1X Normal</span>)
+            </span>
+            <span id="awardFeedback" class="text-xs sm:text-sm font-extrabold text-emerald-400"></span>
+          </div>
+
+          <!-- Primary Active Team Quick Award Buttons + All Teams -->
+          <div class="flex flex-wrap items-center gap-2" id="modalAwardButtons">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 sm:px-7 py-3 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <label class="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm text-slate-300 font-semibold">
+          <input type="checkbox" id="removeSliceCheckbox" checked class="w-4 h-4 rounded accent-violet-500 cursor-pointer" />
+          <span>Remove slice after landing (no repeats)</span>
+        </label>
+
+        <button onclick="closeResultModal(true)"
+          class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-black text-sm sm:text-base shadow-lg active:scale-95 transition">
+          Done &amp; Next Team ⏭
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DRAMATIC FULL-SCREEN RED-ALERT PLOT TWIST OVERLAY -->
+  <!-- ===================================================================== -->
+  <div id="plotTwistModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-rose-950/90 backdrop-blur-lg p-4">
+    <div class="w-full max-w-2xl bg-gradient-to-b from-[#2b0914] via-[#180d1d] to-[#0f172a] border-4 border-rose-500 rounded-3xl shadow-2xl p-6 sm:p-9 text-center space-y-5 animate-alert-flash">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs sm:text-sm tracking-widest uppercase shadow-lg shadow-rose-600/40 animate-pulse">
+        🚨 EMERGENCY PLOT TWIST 🚨
+      </div>
+
+      <h2 id="twistTitle" class="font-display font-black text-3xl sm:text-5xl text-amber-300 tracking-tight">
+        SWAP SCORES!
+      </h2>
+
+      <p id="twistDescription" class="text-lg sm:text-2xl text-white font-bold leading-relaxed">
+        1st Place and Last Place just traded total points!
+      </p>
+
+      <div id="twistAutoEffectNote" class="text-sm font-extrabold text-emerald-300 bg-emerald-950/80 border border-emerald-500/60 rounded-xl py-2.5 px-4 hidden">
+        Scores automatically updated!
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button id="applyTwistBtn" onclick="applyCurrentTwistEffect()"
+          class="px-6 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base shadow-xl active:scale-95 transition">
+          ⚡ Execute Twist Now
+        </button>
+        <button onclick="closePlotTwistModal()"
+          class="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm sm:text-base border border-slate-600 active:scale-95 transition">
+          Dismiss
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: EDIT WHEEL / CUSTOMIZE PROMPTS MODAL -->
+  <!-- ===================================================================== -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-6">
+    <div class="w-full max-w-4xl bg-[#111827] border border-slate-700 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">⚙️ Edit Wheel Slices &amp; Prompts</h2>
+          <p class="text-xs text-slate-400">Add custom prompts, edit existing ones, toggle active slices, or restore used rounds</p>
+        </div>
+        <button onclick="closeEditorModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg">✕</button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
+        <!-- Add / Edit Slice Form -->
+        <form onsubmit="handleSaveSliceForm(event)" class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="editorFormHeading" class="text-sm font-black uppercase tracking-wider text-violet-400">+ Add Custom Challenge Slice</h3>
+            <button type="button" id="cancelEditSliceBtn" onclick="cancelEditSlice()" class="hidden text-xs font-bold text-slate-400 hover:text-white underline">
+              Cancel Edit
+            </button>
+          </div>
+          <input type="hidden" id="editingSliceId" value="" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="sliceFormTitle" type="text" required placeholder="Slice Title (e.g. Karaoke Dare)"
+              class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500" />
+            <input id="sliceFormCategory" type="text" required placeholder="Category (e.g. Crowd Participation)"
+              class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500" />
+            <select id="sliceFormDuration"
+              class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500">
+              <option value="15">15 Seconds Timer</option>
+              <option value="20">20 Seconds Timer</option>
+              <option value="30" selected>30 Seconds Timer</option>
+              <option value="45">45 Seconds Timer</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="sliceFormActiveTask" type="text" required placeholder="🎯 Active Team Action..."
+              class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500" />
+            <input id="sliceFormRoomTask" type="text" required placeholder="🔥 Everyone Else (All 29!) Role..."
+              class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500" />
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" id="sliceFormSubmitBtn" class="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-sm transition">
+              + Add to Wheel
+            </button>
+          </div>
+        </form>
+
+        <!-- Existing Slices List -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-black uppercase tracking-wider text-slate-300">All Wheel Slices</h3>
+            <button onclick="restoreAllSlices()" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-extrabold">
+              ↺ Restore All Slices
+            </button>
+          </div>
+          <div id="editorSlicesList" class="space-y-2">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: RESET CONFIRMATION MODAL -->
+  <!-- ===================================================================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="text-4xl">🔄</div>
+      <h3 class="font-display font-extrabold text-2xl text-white">Reset Game?</h3>
+      <p class="text-sm text-slate-300">Choose whether to reset only scores &amp; restore all slices, or reset everything back to factory defaults.</p>
+      <div class="flex flex-col gap-2.5 pt-2">
+        <button onclick="resetScoresAndWheel()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm">
+          Reset Scores &amp; Restore Wheel (Keep Teams)
+        </button>
+        <button onclick="factoryResetGame()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">
+          Full Reset to Factory Defaults
+        </button>
+        <button onclick="closeResetModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA & PERSISTENT STATE
+    // =========================================================================
+    const SLICE_PALETTE = [
+      '#8b5cf6', // Electric Violet
+      '#f43f5e', // Coral Rose
+      '#10b981', // Emerald
+      '#f59e0b', // Amber
+      '#06b6d4', // Cyan
+      '#ec4899', // Hot Pink
+      '#6366f1', // Indigo
+      '#eab308', // Gold
+      '#14b8a6', // Teal
+      '#ef4444', // Crimson
+      '#a855f7', // Purple
+      '#3b82f6'  // Royal Blue
+    ];
+
+    const TEAM_COLORS = [
+      '#8b5cf6', '#f43f5e', '#10b981', '#f59e0b', '#06b6d4', '#ec4899'
+    ];
+
+    const DEFAULT_SLICES = [
+      {
+        id: 's1',
+        title: 'Silent Disco',
+        category: 'CROWD PARTICIPATION',
+        duration: 30,
+        activeTask: 'Active team leads the dance floor with ZERO music playing—go completely all out!',
+        roomTask: 'ALL 29 PEOPLE stand up and dance silently! First person to stop or look embarrassed is out; best dancer wins +2!',
+        active: true
+      },
+      {
+        id: 's2',
+        title: 'Voiceover Artist',
+        category: 'AUDIENCE SABOTAGE',
+        duration: 30,
+        activeTask: 'Pick 2 teammates: one acts out a dramatic scene silently while the other provides live dialogue & sound effects.',
+        roomTask: 'Opposing teams shout 3 absurd random words that the voiceover actor MUST weave into the scene!',
+        active: true
+      },
+      {
+        id: 's3',
+        title: 'Category Bomb',
+        category: 'RAPID-FIRE',
+        duration: 15,
+        activeTask: 'Host names a category (e.g. "Things in a suitcase"). Active team starts by naming 1 item within 3 seconds.',
+        roomTask: 'Play goes clockwise across ALL teams! 3 seconds per team. Hesitate or repeat = eliminated! Last team wins.',
+        active: true
+      },
+      {
+        id: 's4',
+        title: '10-Second Freeze',
+        category: 'TEAM VS. TEAM',
+        duration: 15,
+        activeTask: 'Active team + 1 rival team each send up a champion to strike a pose on the count of 3.',
+        roomTask: 'The room shouts a bizarre pose (e.g. "Riding a rollercoaster while eating noodles"). Room applause picks the winner!',
+        active: true
+      },
+      {
+        id: 's5',
+        title: 'Scavenger Dash',
+        category: 'ALL-PLAY CHAOS',
+        duration: 30,
+        activeTask: 'Sprint across the room to gather the 3 requested items before rival teams beat you to the host!',
+        roomTask: 'ALL TEAMS COMPETE AT ONCE! First team to hand the host a left shoe, a lip balm/pen, and something green wins +2!',
+        active: true
+      },
+      {
+        id: 's6',
+        title: 'Steal & Dare',
+        category: 'HIGH STAKES',
+        duration: 15,
+        activeTask: 'Active team picks ANY rival team to steal 1 point from right now!',
+        roomTask: 'The targeted rival team can BLOCK the steal by completing a 15-second mystery dare chosen by the room!',
+        active: true
+      },
+      {
+        id: 's7',
+        title: 'Most Likely To...',
+        category: 'EVERYONE VOTES',
+        duration: 15,
+        activeTask: 'Host reads a prompt (e.g. "Most likely to accidentally miss the return bus"). Brace yourselves!',
+        roomTask: 'On the count of 3, ALL 29 PEOPLE point at someone. The person with the most fingers pointed at them wins +1 for their team!',
+        active: true
+      },
+      {
+        id: 's8',
+        title: 'Accent Roulette',
+        category: 'AUDIENCE SABOTAGE',
+        duration: 30,
+        activeTask: 'Active team champion explains how to pack a suitcase in a thick dramatic accent without breaking character.',
+        roomTask: 'Rival teams pick the accent (movie trailer, villain, royal) AND try to make them laugh from the sidelines!',
+        active: true
+      },
+      {
+        id: 's9',
+        title: 'Reverse Charades',
+        category: 'TEAM VS. TEAM',
+        duration: 30,
+        activeTask: '1 player guesses while ALL remaining teammates act out clues together silently! Then challenge a rival team to beat your score.',
+        roomTask: 'Opposing teams pick the secret category (Movies, Animals, or Trip Disasters) and count every correct guess!',
+        active: true
+      },
+      {
+        id: 's10',
+        title: 'Lip Sync Battle',
+        category: 'CROWD PARTICIPATION',
+        duration: 30,
+        activeTask: 'Active team champion faces off against a rival champion in an over-the-top silent lip-sync showdown.',
+        roomTask: 'All 29 people hum or beatbox a famous chorus live as the backing track—room cheers decide the winner!',
+        active: true
+      },
+      {
+        id: 's11',
+        title: 'Rapid-Fire Trivia Blitz',
+        category: 'RAPID-FIRE',
+        duration: 30,
+        activeTask: 'Host fires 5 rapid general-knowledge & travel trivia questions. First team to shout the right answer gets the point!',
+        roomTask: 'OPEN BUZZER FOR ALL 29 PEOPLE! Anyone can shout answers—wrong guesses lock your team out of that question!',
+        active: true
+      },
+      {
+        id: 's12',
+        title: 'Try Not To Laugh',
+        category: 'AUDIENCE SABOTAGE',
+        duration: 20,
+        activeTask: 'Active team sends 2 champions to the hot seat—keep a 100% deadpan poker face for 20 full seconds!',
+        roomTask: 'ALL OTHER TEAMS have 20 seconds to tell jokes, make faces, or do impressions (no touching) to make them crack!',
+        active: true
+      }
+    ];
+
+    const DEFAULT_TEAMS = [
+      { id: 't1', name: 'Team Thunder', score: 0, color: TEAM_COLORS[0] },
+      { id: 't2', name: 'Chaos Crew', score: 0, color: TEAM_COLORS[1] },
+      { id: 't3', name: 'Wildcards', score: 0, color: TEAM_COLORS[2] },
+      { id: 't4', name: 'Plot Twisters', score: 0, color: TEAM_COLORS[3] },
+      { id: 't5', name: 'Night Owls', score: 0, color: TEAM_COLORS[4] }
+    ];
+
+    const PLOT_TWISTS = [
+      {
+        title: 'SWAP SCORES!',
+        description: '1st Place and Last Place just traded total points!',
+        type: 'SWAP_FIRST_LAST'
+      },
+      {
+        title: 'THE FLOOR IS LAVA!',
+        description: 'Last 3 people in the room to get their feet off the floor lose 1 point for their team!',
+        type: 'MANUAL'
+      },
+      {
+        title: 'DOUBLE JEOPARDY!',
+        description: 'Next spin is automatically worth 3X POINTS!',
+        type: 'ACTIVATE_3X'
+      },
+      {
+        title: 'HOSTAGE EXCHANGE!',
+        description: 'Each team must immediately trade 1 player to the team on their left for the rest of the game!',
+        type: 'MANUAL'
+      },
+      {
+        title: 'INSTANT STEAL!',
+        description: 'Lowest-scoring team steals 2 points directly from the current leader!',
+        type: 'INSTANT_STEAL_2'
+      }
+    ];
+
+    const STORAGE_KEY = 'spin_and_chaos_game_v2';
+
+    let state = {
+      teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+      activeTeamIndex: 0,
+      slices: JSON.parse(JSON.stringify(DEFAULT_SLICES)),
+      stakesMultiplier: 1, // 1, 2, or 3
+      spinDurationSec: 8.5, // 5, 8.5, or 11
+      muted: false
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.teams && parsed.teams.length >= 2) state.teams = parsed.teams;
+          if (typeof parsed.activeTeamIndex === 'number') state.activeTeamIndex = parsed.activeTeamIndex;
+          if (parsed.slices && parsed.slices.length > 0) state.slices = parsed.slices;
+          if ([1, 2, 3].includes(parsed.stakesMultiplier)) state.stakesMultiplier = parsed.stakesMultiplier;
+          if ([5, 8.5, 11].includes(parsed.spinDurationSec)) state.spinDurationSec = parsed.spinDurationSec;
+          if (typeof parsed.muted === 'boolean') state.muted = parsed.muted;
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. THEATRICAL WEB AUDIO API SOUND ENGINE (100% SYNTHESIZED)
+    // =========================================================================
+    let audioCtx = null;
+    let spinAudioNodes = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // --- A. PROCEDURAL SPIN TENSION BGM (Heartbeat Bass + Snare Roll + Suspense Synth) ---
+    function startSpinTensionBGM(durationSec) {
+      stopSpinTensionBGM();
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.01, now);
+      masterGain.gain.linearRampToValueAtTime(0.28, now + 0.35);
+      masterGain.connect(audioCtx.destination);
+
+      // 1. Rising Bandpass-Filtered White Noise Snare Drumroll
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      const noiseSource = audioCtx.createBufferSource();
+      noiseSource.buffer = noiseBuffer;
+      noiseSource.loop = true;
+
+      const snareFilter = audioCtx.createBiquadFilter();
+      snareFilter.type = 'bandpass';
+      snareFilter.frequency.setValueAtTime(600, now);
+      snareFilter.frequency.exponentialRampToValueAtTime(2400, now + Math.max(1, durationSec - 2.5));
+      snareFilter.frequency.exponentialRampToValueAtTime(420, now + durationSec);
+      snareFilter.Q.value = 1.8;
+
+      const snareGain = audioCtx.createGain();
+      snareGain.gain.setValueAtTime(0.05, now);
+      snareGain.gain.linearRampToValueAtTime(0.32, now + Math.max(1, durationSec - 2.5));
+      snareGain.gain.linearRampToValueAtTime(0.08, now + durationSec);
+
+      noiseSource.connect(snareFilter);
+      snareFilter.connect(snareGain);
+      snareGain.connect(masterGain);
+      noiseSource.start(now);
+
+      // 2. Climbing Suspense Synth Pad (Diminished/Tension Chord)
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const synthFilter = audioCtx.createBiquadFilter();
+      const synthGain = audioCtx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc2.type = 'triangle';
+
+      const climbEnd = now + Math.max(1.5, durationSec - 2.5);
+      osc1.frequency.setValueAtTime(110, now); // A2
+      osc1.frequency.exponentialRampToValueAtTime(220, climbEnd); // Climb an octave
+      osc1.frequency.exponentialRampToValueAtTime(98, now + durationSec); // Eerie low crawl hold
+
+      osc2.frequency.setValueAtTime(155.56, now); // Eb3 (tritone tension!)
+      osc2.frequency.exponentialRampToValueAtTime(311.13, climbEnd);
+      osc2.frequency.exponentialRampToValueAtTime(138.59, now + durationSec);
+
+      synthFilter.type = 'lowpass';
+      synthFilter.frequency.setValueAtTime(480, now);
+      synthFilter.frequency.exponentialRampToValueAtTime(1600, climbEnd);
+      synthFilter.frequency.exponentialRampToValueAtTime(340, now + durationSec);
+
+      synthGain.gain.setValueAtTime(0.14, now);
+      synthGain.gain.linearRampToValueAtTime(0.24, climbEnd);
+      synthGain.gain.linearRampToValueAtTime(0.18, now + durationSec);
+
+      osc1.connect(synthFilter);
+      osc2.connect(synthFilter);
+      synthFilter.connect(synthGain);
+      synthGain.connect(masterGain);
+
+      osc1.start(now);
+      osc2.start(now);
+
+      // 3. Rhythmic Heartbeat Sub-Bass Pulse Loop
+      let pulseStep = 0;
+      const pulseInterval = setInterval(() => {
+        if (!audioCtx || state.muted || !spinAudioNodes) return;
+        const t = audioCtx.currentTime;
+        const beatOsc = audioCtx.createOscillator();
+        const beatGain = audioCtx.createGain();
+
+        beatOsc.type = 'sine';
+        const isLub = pulseStep % 2 === 0;
+        beatOsc.frequency.setValueAtTime(isLub ? 82 : 64, t);
+        beatOsc.frequency.exponentialRampToValueAtTime(34, t + 0.14);
+
+        beatGain.gain.setValueAtTime(isLub ? 0.42 : 0.28, t);
+        beatGain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+
+        beatOsc.connect(beatGain);
+        beatGain.connect(masterGain);
+        beatOsc.start(t);
+        beatOsc.stop(t + 0.17);
+        pulseStep++;
+      }, 280);
+
+      spinAudioNodes = {
+        masterGain,
+        noiseSource,
+        osc1,
+        osc2,
+        pulseInterval
+      };
+    }
+
+    function stopSpinTensionBGM() {
+      if (!spinAudioNodes) return;
+      try {
+        clearInterval(spinAudioNodes.pulseInterval);
+        if (audioCtx) {
+          const now = audioCtx.currentTime;
+          spinAudioNodes.masterGain.gain.cancelScheduledValues(now);
+          spinAudioNodes.masterGain.gain.setValueAtTime(spinAudioNodes.masterGain.gain.value, now);
+          spinAudioNodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        }
+        setTimeout(() => {
+          if (!spinAudioNodes) return;
+          try { spinAudioNodes.noiseSource.stop(); } catch (_) {}
+          try { spinAudioNodes.osc1.stop(); } catch (_) {}
+          try { spinAudioNodes.osc2.stop(); } catch (_) {}
+          spinAudioNodes = null;
+        }, 140);
+      } catch (e) {
+        spinAudioNodes = null;
+      }
+    }
+
+    // --- B. DYNAMIC PEG CLACKS (Pitch & Resonance Shift as Wheel Slows) ---
+    function playPegTick(speedRatio = 0.5) {
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const clampedSpeed = Math.max(0, Math.min(1, speedRatio));
+
+      const osc = audioCtx.createOscillator();
+      const bodyOsc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      // High-speed crisp click -> Low-speed heavy dramatic wooden/metallic clack
+      osc.type = 'triangle';
+      const topFreq = 460 + clampedSpeed * 420;
+      osc.frequency.setValueAtTime(topFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(115 + clampedSpeed * 60, now + 0.048);
+
+      bodyOsc.type = 'sine';
+      bodyOsc.frequency.setValueAtTime(190 + clampedSpeed * 120, now);
+      bodyOsc.frequency.exponentialRampToValueAtTime(75, now + 0.055);
+
+      const vol = 0.24 + (1 - clampedSpeed) * 0.12; // Slightly punchier during final slow crawl!
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      osc.connect(gain);
+      bodyOsc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      bodyOsc.start(now);
+      osc.stop(now + 0.065);
+      bodyOsc.stop(now + 0.065);
+    }
+
+    // --- C. TRIUMPHANT BRASS FANFARE REVEAL + SPARKLE ARPEGGIO ---
+    function playFanfare() {
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      // Brass Chord Progression: G4 -> C5 -> E5 -> G5 + C6 Triumph Chord
+      const brassSequence = [
+        { freqs: [392.00, 493.88], time: 0.00, dur: 0.16 },
+        { freqs: [523.25, 659.25], time: 0.14, dur: 0.16 },
+        { freqs: [659.25, 783.99], time: 0.28, dur: 0.16 },
+        { freqs: [523.25, 659.25, 783.99, 1046.50], time: 0.42, dur: 0.78 }
+      ];
+
+      brassSequence.forEach(step => {
+        step.freqs.forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + step.time);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(900, now + step.time);
+          filter.frequency.exponentialRampToValueAtTime(3200, now + step.time + 0.08);
+          filter.frequency.exponentialRampToValueAtTime(1600, now + step.time + step.dur);
+
+          gain.gain.setValueAtTime(0.001, now + step.time);
+          gain.gain.linearRampToValueAtTime(0.11, now + step.time + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + step.time + step.dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + step.time);
+          osc.stop(now + step.time + step.dur + 0.02);
+        });
+      });
+
+      // High Sparkle Arpeggio Overlay
+      const sparkles = [1046.50, 1318.51, 1567.98, 2093.00, 2637.02];
+      sparkles.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + 0.45 + idx * 0.065;
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      });
+    }
+
+    // --- D. ESCALATING COUNTDOWN TIMER & STADIUM BUZZER HORN ---
+    function playTimerTick(isUrgent = false) {
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      if (!isUrgent) {
+        // Sonar pulse tick
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(740, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } else {
+        // Urgent double-time alarm pip in last 5 seconds!
+        [0, 0.14].forEach(offset => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(987.77, now + offset); // B5
+          osc.frequency.setValueAtTime(1174.66, now + offset + 0.04); // D6
+
+          gain.gain.setValueAtTime(0.24, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.1);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.11);
+        });
+      }
+    }
+
+    function playBuzzer() {
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      // Gritty multi-oscillator game-show stadium buzzer horn
+      const hornFreqs = [92.5, 98.0, 138.59, 185.0];
+      hornFreqs.forEach(freq => {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.linearRampToValueAtTime(freq * 0.94, now + 0.85);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1100, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.03);
+        gain.gain.setValueAtTime(0.18, now + 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.95);
+      });
+    }
+
+    // --- E. CINEMATIC PLOT TWIST BRAAAM + RED-ALERT SIREN ---
+    function playChaosSiren() {
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      // 1. Sub-Bass Cinematic BRAAAM
+      [55, 58.27, 110].forEach(freq => {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 1.1);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(650, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + 1.1);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 1.18);
+      });
+
+      // 2. Red-Alert Sweeping Siren
+      const sirenOsc = audioCtx.createOscillator();
+      const sirenGain = audioCtx.createGain();
+      sirenOsc.type = 'triangle';
+      sirenOsc.frequency.setValueAtTime(440, now);
+      sirenOsc.frequency.exponentialRampToValueAtTime(980, now + 0.35);
+      sirenOsc.frequency.exponentialRampToValueAtTime(420, now + 0.7);
+      sirenOsc.frequency.exponentialRampToValueAtTime(1040, now + 1.05);
+
+      sirenGain.gain.setValueAtTime(0.18, now);
+      sirenGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+
+      sirenOsc.connect(sirenGain);
+      sirenGain.connect(audioCtx.destination);
+      sirenOsc.start(now);
+      sirenOsc.stop(now + 1.12);
+    }
+
+    // --- F. SCORE AWARD CHIMES (+1 / +2) & DEDUCTION TROMBONE SLIDE (-1) ---
+    function playScorePop(positive = true) {
+      if (state.muted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      if (positive) {
+        // Bright ascending arcade fanfare chimes
+        const notes = [587.33, 739.99, 880.00, 1174.66]; // D5, F#5, A5, D6
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = now + i * 0.055;
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      } else {
+        // Comical descending synth / sad trombone slide
+        const slideNotes = [
+          { start: 311.13, end: 293.66, time: 0.00, dur: 0.16 }, // Eb4 -> D4
+          { start: 293.66, end: 277.18, time: 0.17, dur: 0.16 }, // D4 -> C#4
+          { start: 277.18, end: 261.63, time: 0.34, dur: 0.16 }, // C#4 -> C4
+          { start: 261.63, end: 185.00, time: 0.51, dur: 0.42 }  // C4 -> F#3 long slide
+        ];
+
+        slideNotes.forEach(n => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(n.start, now + n.time);
+          osc.frequency.exponentialRampToValueAtTime(n.end, now + n.time + n.dur);
+
+          gain.gain.setValueAtTime(0.14, now + n.time);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.time + n.dur);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + n.time);
+          osc.stop(now + n.time + n.dur + 0.02);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. PHYSICS-BASED SPINNING WHEEL WITH EXTENDED SUSPENSE CURVE & CHASING BULBS
+    // =========================================================================
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentAngle = 0;
+    let isSpinning = false;
+    let spinStartTime = 0;
+    let spinDurationMs = 8500;
+    let spinStartAngle = 0;
+    let spinTotalRotation = 0;
+
+    let lastPegIndex = -1;
+    let flapperAngle = 0;
+    let flapperVelocity = 0;
+    let landedSlice = null;
+    let celebrationEndTime = 0;
+
+    function getActiveSlices() {
+      const active = state.slices.filter(s => s.active);
+      return active.length > 0 ? active : state.slices;
+    }
+
+    function setSpinDuration(sec) {
+      if (isSpinning) return;
+      state.spinDurationSec = sec;
+      updateDurationUI();
+      saveState();
+    }
+
+    function updateDurationUI() {
+      [5, 8.5, 11].forEach(val => {
+        const btn = document.getElementById(`durBtn${val}`);
+        if (!btn) return;
+        if (state.spinDurationSec === val) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg transition bg-violet-600 text-white shadow font-black';
+        } else {
+          btn.className = 'px-2 py-1.5 rounded-lg transition text-slate-400 hover:text-white font-bold';
+        }
+      });
+    }
+
+    function resizeCanvas() {
+      const container = document.getElementById('wheelContainer');
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const size = Math.max(280, Math.min(rect.width, rect.height) - 6);
+      const dpr = window.devicePixelRatio || 1;
+
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel(performance.now());
+    }
+
+    function drawWheel(timestamp = 0) {
+      const dpr = window.devicePixelRatio || 1;
+      const size = canvas.width / dpr;
+      const cx = size / 2;
+      const cy = size / 2;
+      const outerRadius = size / 2 - 18;
+      const wheelRadius = outerRadius - 14;
+
+      ctx.clearRect(0, 0, size, size);
+
+      const slices = getActiveSlices();
+      const numSlices = slices.length;
+      const sliceArc = (Math.PI * 2) / numSlices;
+
+      // 1. Outer Metallic Carnival Rim & Neon Glow
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+      const rimGrad = ctx.createRadialGradient(cx, cy, wheelRadius, cx, cy, outerRadius);
+      rimGrad.addColorStop(0, '#1e293b');
+      rimGrad.addColorStop(0.5, '#0f172a');
+      rimGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = rimGrad;
+
+      const isCelebrating = timestamp < celebrationEndTime;
+      ctx.shadowColor = isCelebrating
+        ? 'rgba(16, 185, 129, 0.85)'
+        : state.stakesMultiplier > 1
+          ? 'rgba(245, 158, 11, 0.75)'
+          : 'rgba(139, 92, 246, 0.6)';
+      ctx.shadowBlur = isCelebrating ? 34 : 24;
+      ctx.fill();
+
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = state.stakesMultiplier === 3 ? '#f43f5e' : state.stakesMultiplier === 2 ? '#f59e0b' : '#6366f1';
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Animated Chasing Carnival / Game-Show Bezel Bulbs
+      const numBulbs = 24;
+      const bulbRingRadius = (outerRadius + wheelRadius) / 2;
+      const chaseSpeed = isCelebrating ? 45 : isSpinning ? 75 : 260;
+      const activePhase = Math.floor(timestamp / chaseSpeed);
+
+      for (let b = 0; b < numBulbs; b++) {
+        const bAngle = (b / numBulbs) * Math.PI * 2;
+        const bx = cx + Math.cos(bAngle) * bulbRingRadius;
+        const by = cy + Math.sin(bAngle) * bulbRingRadius;
+
+        const isLit = isCelebrating
+          ? (b + activePhase) % 2 === 0
+          : (b + activePhase) % 3 === 0;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+        if (isLit) {
+          ctx.fillStyle = isCelebrating ? '#34d399' : '#fde047';
+          ctx.shadowColor = isCelebrating ? '#10b981' : '#facc15';
+          ctx.shadowBlur = 10;
+        } else {
+          ctx.fillStyle = '#334155';
+        }
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. Draw Wheel Slices
+      for (let i = 0; i < numSlices; i++) {
+        const startAngle = currentAngle + i * sliceArc;
+        const endAngle = startAngle + sliceArc;
+        const sliceColor = SLICE_PALETTE[i % SLICE_PALETTE.length];
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, wheelRadius, startAngle, endAngle);
+        ctx.closePath();
+
+        const grad = ctx.createRadialGradient(cx, cy, wheelRadius * 0.15, cx, cy, wheelRadius);
+        grad.addColorStop(0, shadeColor(sliceColor, -24));
+        grad.addColorStop(1, sliceColor);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(9, 13, 22, 0.8)';
+        ctx.stroke();
+
+        // Crisp Radial Text
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceArc / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        const fontSize = Math.max(11, Math.min(18, Math.floor(wheelRadius / 13.2)));
+        ctx.font = `800 ${fontSize}px "Space Grotesk", "Inter", sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        ctx.shadowBlur = 5;
+
+        const maxTextWidth = wheelRadius * 0.62;
+        let label = slices[i].title.toUpperCase();
+        if (ctx.measureText(label).width > maxTextWidth) {
+          while (label.length > 4 && ctx.measureText(label + '…').width > maxTextWidth) {
+            label = label.slice(0, -1);
+          }
+          label += '…';
+        }
+
+        ctx.fillText(label, wheelRadius - 20, 0);
+        ctx.restore();
+      }
+
+      // 4. Metallic Rim Pegs at Slice Boundaries
+      for (let i = 0; i < numSlices; i++) {
+        const pegAngle = currentAngle + i * sliceArc;
+        const px = cx + Math.cos(pegAngle) * (wheelRadius - 3);
+        const py = cy + Math.sin(pegAngle) * (wheelRadius - 3);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 6;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. Center Hub Ring
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(42, wheelRadius * 0.19), 0, Math.PI * 2);
+      ctx.fillStyle = '#090d16';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.stroke();
+      ctx.restore();
+
+      // 6. Spring-Loaded Top Flapper Pointer (at 12 o'clock)
+      ctx.save();
+      const pivotX = cx;
+      const pivotY = cy - outerRadius - 6;
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(flapperAngle);
+
+      ctx.beginPath();
+      ctx.moveTo(-15, 0);
+      ctx.lineTo(15, 0);
+      ctx.lineTo(0, 36);
+      ctx.closePath();
+
+      const pointerGrad = ctx.createLinearGradient(0, 0, 0, 36);
+      pointerGrad.addColorStop(0, '#fde047');
+      pointerGrad.addColorStop(1, '#f43f5e');
+      ctx.fillStyle = pointerGrad;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 4, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function shadeColor(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+      const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+      const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+      return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+    }
+
+    // Custom Easing Curve: Launches fast, decelerates smoothly into an agonizing slow final crawl
+    function suspenseEaseOut(t) {
+      // Quintic ease-out blended with extended tail deceleration
+      return 1 - Math.pow(1 - t, 4.35);
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      initAudio();
+
+      const slices = getActiveSlices();
+      if (slices.length === 0) return;
+
+      isSpinning = true;
+      spinStartTime = performance.now();
+      spinDurationMs = state.spinDurationSec * 1000;
+      spinStartAngle = currentAngle;
+
+      // More full rotations for longer suspense settings (8 to 16 full revolutions + random landing offset)
+      const baseRevolutions = state.spinDurationSec === 5 ? 7 : state.spinDurationSec === 8.5 ? 11 : 15;
+      const extraRevs = Math.floor(Math.random() * 3);
+      const randomOffset = Math.random() * Math.PI * 2;
+      spinTotalRotation = (baseRevolutions + extraRevs) * Math.PI * 2 + randomOffset;
+
+      lastPegIndex = -1;
+      document.getElementById('spinPhaseBadge').classList.remove('hidden');
+
+      startSpinTensionBGM(state.spinDurationSec);
+    }
+
+    function updatePhysicsLoop(timestamp) {
+      const slices = getActiveSlices();
+      const numSlices = slices.length;
+      const sliceArc = (Math.PI * 2) / numSlices;
+
+      if (isSpinning) {
+        const elapsed = timestamp - spinStartTime;
+        const progress = Math.min(1, elapsed / spinDurationMs);
+        const eased = suspenseEaseOut(progress);
+
+        const prevAngle = currentAngle;
+        currentAngle = (spinStartAngle + spinTotalRotation * eased) % (Math.PI * 2);
+
+        // Estimate instantaneous speed ratio (0..1) for peg clack pitch shifting
+        const deltaAngle = Math.abs(currentAngle - prevAngle);
+        const speedRatio = Math.min(1, deltaAngle / 0.35);
+
+        // Check peg collision at top pointer (-Math.PI / 2 == 1.5 * Math.PI)
+        const pointerPos = (Math.PI * 1.5 - currentAngle + Math.PI * 4) % (Math.PI * 2);
+        const currentPegIndex = Math.floor(pointerPos / sliceArc) % numSlices;
+
+        if (currentPegIndex !== lastPegIndex && lastPegIndex !== -1) {
+          flapperAngle = -0.52;
+          flapperVelocity = 0;
+          playPegTick(speedRatio);
+        }
+        lastPegIndex = currentPegIndex;
+
+        // Update suspense badge during the final 2.5-second crawl
+        const remainingMs = spinDurationMs - elapsed;
+        const phaseBadge = document.getElementById('spinPhaseBadge');
+        if (remainingMs <= 2600 && remainingMs > 0) {
+          phaseBadge.textContent = 'HOLD YOUR BREATH...';
+          phaseBadge.className = 'px-2.5 py-1 rounded-lg bg-rose-600/30 border border-rose-400 text-rose-200 text-xs font-black tracking-wider uppercase animate-pulse-fast';
+        } else {
+          phaseBadge.textContent = 'SPINNING...';
+          phaseBadge.className = 'px-2.5 py-1 rounded-lg bg-violet-500/25 border border-violet-400 text-violet-200 text-xs font-black tracking-wider uppercase animate-pulse';
+        }
+
+        if (progress >= 1) {
+          isSpinning = false;
+          phaseBadge.classList.add('hidden');
+          stopSpinTensionBGM();
+          onWheelStopped(timestamp);
+        }
+      }
+
+      // Spring-damper physics for top flapper pointer
+      if (Math.abs(flapperAngle) > 0.001 || Math.abs(flapperVelocity) > 0.001) {
+        const springK = 0.28;
+        const damping = 0.72;
+        flapperVelocity += -springK * flapperAngle;
+        flapperVelocity *= damping;
+        flapperAngle += flapperVelocity;
+      } else {
+        flapperAngle = 0;
+      }
+
+      drawWheel(timestamp);
+      requestAnimationFrame(updatePhysicsLoop);
+    }
+
+    function onWheelStopped(timestamp) {
+      const slices = getActiveSlices();
+      const numSlices = slices.length;
+      const sliceArc = (Math.PI * 2) / numSlices;
+
+      const normalizedAngle = (Math.PI * 1.5 - currentAngle + Math.PI * 4) % (Math.PI * 2);
+      const winningIndex = Math.floor(normalizedAngle / sliceArc) % numSlices;
+      landedSlice = slices[winningIndex];
+
+      celebrationEndTime = timestamp + 2200;
+      playFanfare();
+      triggerConfetti();
+
+      setTimeout(() => {
+        openResultModal(landedSlice);
+      }, 420);
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 110,
+          spread: 80,
+          origin: { y: 0.55 },
+          colors: ['#8b5cf6', '#f43f5e', '#10b981', '#f59e0b', '#06b6d4']
+        });
+      }
+    }
+
+    canvas.addEventListener('click', spinWheel);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        const anyModalOpen =
+          !document.getElementById('resultModal').classList.contains('hidden') ||
+          !document.getElementById('plotTwistModal').classList.contains('hidden') ||
+          !document.getElementById('editorModal').classList.contains('hidden') ||
+          !document.getElementById('resetModal').classList.contains('hidden');
+
+        if (!anyModalOpen) {
+          e.preventDefault();
+          spinWheel();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 4. LIVE TEAM SCOREBOARD & TURN MANAGEMENT
+    // =========================================================================
+    function renderTeams() {
+      const container = document.getElementById('teamsContainer');
+      container.innerHTML = '';
+
+      if (state.activeTeamIndex >= state.teams.length) {
+        state.activeTeamIndex = 0;
+      }
+
+      const activeTeam = state.teams[state.activeTeamIndex];
+      document.getElementById('currentTurnBanner').textContent = activeTeam ? activeTeam.name.toUpperCase() : 'NO TEAM';
+
+      const maxScore = Math.max(...state.teams.map(t => t.score));
+
+      state.teams.forEach((team, idx) => {
+        const isTurn = idx === state.activeTeamIndex;
+        const isLeader = maxScore > 0 && team.score === maxScore;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3 border transition-all cursor-pointer ${
+          isTurn
+            ? 'bg-gradient-to-r from-violet-950/90 to-[#1a243d] border-violet-400 shadow-lg shadow-violet-600/20'
+            : 'bg-slate-900/85 border-slate-800 hover:border-slate-700'
+        }`;
+
+        card.onclick = (e) => {
+          if (e.target.closest('button') || e.target.tagName === 'INPUT') return;
+          state.activeTeamIndex = idx;
+          saveState();
+          renderTeams();
+        };
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${team.color}"></span>
+              <input
+                type="text"
+                value="${escapeHtml(team.name)}"
+                aria-label="Team Name"
+                onchange="updateTeamName(${idx}, this.value)"
+                onclick="event.stopPropagation()"
+                class="bg-transparent font-display font-extrabold text-base sm:text-lg text-white focus:bg-slate-950 focus:px-2 focus:py-0.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-400 w-full truncate"
+              />
+              ${isLeader ? '<span title="Leading Team" class="text-base shrink-0">👑</span>' : ''}
+              ${isTurn ? '<span class="px-2 py-0.5 rounded-md bg-violet-500/30 border border-violet-400/60 text-[10px] font-black text-violet-200 uppercase shrink-0">SPINNING</span>' : ''}
+            </div>
+
+            ${state.teams.length > 2 ? `
+              <button onclick="removeTeam(${idx})" title="Remove Team"
+                class="text-slate-500 hover:text-rose-400 text-xs px-1.5 py-1 rounded-lg transition">
+                ✕
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-800/80">
+            <div class="font-display font-black text-2xl sm:text-3xl tabular-nums ${team.score < 0 ? 'text-rose-400' : 'text-white'}">
+              ${team.score} <span class="text-xs font-sans font-semibold text-slate-400">pts</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button onclick="adjustScore(${idx}, -1)"
+                class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 hover:border-rose-600 font-black text-sm active:scale-90 transition">
+                -1
+              </button>
+              <button onclick="adjustScore(${idx}, 1)"
+                class="w-10 h-9 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 font-black text-sm active:scale-90 transition">
+                +1
+              </button>
+              <button onclick="adjustScore(${idx}, 2)"
+                class="w-10 h-9 rounded-xl bg-violet-600/30 hover:bg-violet-600/50 text-violet-200 border border-violet-500/50 font-black text-sm active:scale-90 transition">
+                +2
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const addBtn = document.getElementById('addTeamBtn');
+      if (state.teams.length >= 6) {
+        addBtn.classList.add('opacity-40', 'pointer-events-none');
+      } else {
+        addBtn.classList.remove('opacity-40', 'pointer-events-none');
+      }
+    }
+
+    function updateTeamName(index, newName) {
+      const cleaned = newName.trim();
+      if (cleaned) {
+        state.teams[index].name = cleaned;
+        saveState();
+        renderTeams();
+      }
+    }
+
+    function adjustScore(index, delta) {
+      state.teams[index].score += delta;
+      playScorePop(delta > 0);
+      if (delta > 0) triggerConfetti();
+      saveState();
+      renderTeams();
+    }
+
+    function addTeam() {
+      if (state.teams.length >= 6) return;
+      const nextNum = state.teams.length + 1;
+      const usedColors = state.teams.map(t => t.color);
+      const color = TEAM_COLORS.find(c => !usedColors.includes(c)) || TEAM_COLORS[nextNum % TEAM_COLORS.length];
+
+      state.teams.push({
+        id: 't_' + Date.now(),
+        name: `Team ${nextNum}`,
+        score: 0,
+        color
+      });
+      saveState();
+      renderTeams();
+    }
+
+    function removeTeam(index) {
+      if (state.teams.length <= 2) return;
+      state.teams.splice(index, 1);
+      if (state.activeTeamIndex >= state.teams.length) {
+        state.activeTeamIndex = 0;
+      }
+      saveState();
+      renderTeams();
+    }
+
+    function advanceTurn() {
+      state.activeTeamIndex = (state.activeTeamIndex + 1) % state.teams.length;
+      saveState();
+      renderTeams();
+    }
+
+    // =========================================================================
+    // 5. ALL-ROOM ENGAGEMENT PROMPT MODAL & COUNTDOWN TIMER
+    // =========================================================================
+    let timerSeconds = 30;
+    let timerDefault = 30;
+    let timerInterval = null;
+    let timerRunning = false;
+
+    function openResultModal(slice) {
+      if (!slice) return;
+      const modal = document.getElementById('resultModal');
+      const activeTeamIdx = state.activeTeamIndex;
+      const activeTeam = state.teams[activeTeamIdx];
+
+      document.getElementById('modalCategoryBadge').textContent = slice.category;
+      document.getElementById('modalTitle').textContent = slice.title;
+      document.getElementById('modalActiveTask').textContent = slice.activeTask;
+      document.getElementById('modalRoomTask').textContent = slice.roomTask;
+      document.getElementById('modalSpinningTeamTag').textContent = `Active Team: ${activeTeam ? activeTeam.name : ''}`;
+
+      const stakesTag = document.getElementById('modalStakesTag');
+      if (state.stakesMultiplier > 1) {
+        stakesTag.textContent = `🔥 ${state.stakesMultiplier}X STAKES ROUND`;
+        stakesTag.classList.remove('hidden');
+      } else {
+        stakesTag.classList.add('hidden');
+      }
+
+      setTimerPreset(slice.duration || 30);
+
+      const mult = state.stakesMultiplier;
+      document.getElementById('awardMultiplierLabel').textContent =
+        mult > 1 ? `${mult}X STAKES ACTIVE!` : '1X Standard';
+      document.getElementById('awardFeedback').textContent = '';
+
+      const awardContainer = document.getElementById('modalAwardButtons');
+      awardContainer.innerHTML = '';
+
+      // Primary prominent quick-award buttons for the Active Team
+      if (activeTeam) {
+        const pt1 = 1 * mult;
+        const pt2 = 2 * mult;
+
+        const activeBtn1 = document.createElement('button');
+        activeBtn1.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition active:scale-95';
+        activeBtn1.innerHTML = `<span>🏆 Award ${escapeHtml(activeTeam.name)} (+${pt1})</span>`;
+        activeBtn1.onclick = () => {
+          adjustScore(activeTeamIdx, pt1);
+          document.getElementById('awardFeedback').textContent = `Awarded +${pt1} pts to ${activeTeam.name}!`;
+        };
+        awardContainer.appendChild(activeBtn1);
+
+        const activeBtn2 = document.createElement('button');
+        activeBtn2.className = 'px-4 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-violet-500/20 flex items-center gap-1.5 transition active:scale-95';
+        activeBtn2.innerHTML = `<span>🌟 Bonus (+${pt2})</span>`;
+        activeBtn2.onclick = () => {
+          adjustScore(activeTeamIdx, pt2);
+          document.getElementById('awardFeedback').textContent = `Awarded +${pt2} bonus pts to ${activeTeam.name}!`;
+        };
+        awardContainer.appendChild(activeBtn2);
+      }
+
+      // Secondary buttons for other teams (for All-Play / Steal / Sabotage winners)
+      state.teams.forEach((team, idx) => {
+        if (idx === activeTeamIdx) return;
+        const pts = 1 * mult;
+        const btn = document.createElement('button');
+        btn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-slate-200 flex items-center gap-1.5 transition active:scale-95';
+        btn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full" style="background-color:${team.color}"></span>
+          <span>+${pts} ${escapeHtml(team.name)}</span>
+        `;
+        btn.onclick = () => {
+          adjustScore(idx, pts);
+          document.getElementById('awardFeedback').textContent = `Awarded +${pts} pts to ${team.name}!`;
+        };
+        awardContainer.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResultModal(advanceNextTurn = true) {
+      stopTimer();
+      const removeChecked = document.getElementById('removeSliceCheckbox').checked;
+
+      if (removeChecked && landedSlice) {
+        const target = state.slices.find(s => s.id === landedSlice.id);
+        if (target && state.slices.filter(s => s.active).length > 2) {
+          target.active = false;
+        }
+      }
+
+      if (state.stakesMultiplier > 1) {
+        state.stakesMultiplier = 1;
+        updateStakesUI();
+      }
+
+      if (advanceNextTurn) {
+        advanceTurn();
+      }
+
+      saveState();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+
+      const modal = document.getElementById('resultModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setTimerPreset(seconds) {
+      stopTimer();
+      timerDefault = seconds;
+      timerSeconds = seconds;
+      updateTimerDisplay();
+    }
+
+    function toggleTimer() {
+      initAudio();
+      if (timerRunning) {
+        stopTimer();
+      } else {
+        if (timerSeconds <= 0) timerSeconds = timerDefault;
+        timerRunning = true;
+        const btn = document.getElementById('timerStartPauseBtn');
+        btn.textContent = '⏸ PAUSE';
+        btn.classList.replace('bg-emerald-500', 'bg-amber-400');
+        btn.classList.replace('hover:bg-emerald-400', 'hover:bg-amber-300');
+
+        timerInterval = setInterval(() => {
+          timerSeconds--;
+          updateTimerDisplay();
+
+          if (timerSeconds > 0 && timerSeconds <= 5) {
+            playTimerTick(true);
+          } else if (timerSeconds > 5) {
+            playTimerTick(false);
+          }
+
+          if (timerSeconds <= 0) {
+            stopTimer();
+            playBuzzer();
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      timerRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      const btn = document.getElementById('timerStartPauseBtn');
+      if (btn) {
+        btn.textContent = '▶ START';
+        btn.classList.remove('bg-amber-400', 'hover:bg-amber-300');
+        btn.classList.add('bg-emerald-500', 'hover:bg-emerald-400');
+      }
+    }
+
+    function resetTimer() {
+      stopTimer();
+      timerSeconds = timerDefault;
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timerDisplay');
+      const box = document.getElementById('timerBox');
+      const mins = Math.floor(Math.max(0, timerSeconds) / 60);
+      const secs = Math.max(0, timerSeconds) % 60;
+      display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      if (timerSeconds <= 5 && timerSeconds > 0) {
+        display.className = 'font-display font-black text-5xl sm:text-6xl text-rose-500 tabular-nums tracking-tight animate-pulse-fast';
+        box.classList.add('border-rose-500', 'bg-rose-950/40');
+      } else if (timerSeconds === 0) {
+        display.className = 'font-display font-black text-5xl sm:text-6xl text-rose-500 tabular-nums tracking-tight';
+        box.classList.add('border-rose-600', 'bg-rose-950/60');
+      } else {
+        display.className = 'font-display font-black text-5xl sm:text-6xl text-cyan-400 tabular-nums tracking-tight';
+        box.classList.remove('border-rose-500', 'border-rose-600', 'bg-rose-950/40', 'bg-rose-950/60');
+      }
+    }
+
+    // =========================================================================
+    // 6. PLOT TWIST OVERLAY & STAKES MULTIPLIER
+    // =========================================================================
+    let currentTwist = null;
+
+    function triggerPlotTwist() {
+      initAudio();
+      playChaosSiren();
+
+      currentTwist = PLOT_TWISTS[Math.floor(Math.random() * PLOT_TWISTS.length)];
+      document.getElementById('twistTitle').textContent = currentTwist.title;
+      document.getElementById('twistDescription').textContent = currentTwist.description;
+
+      const applyBtn = document.getElementById('applyTwistBtn');
+      const note = document.getElementById('twistAutoEffectNote');
+      note.classList.add('hidden');
+
+      if (currentTwist.type === 'MANUAL') {
+        applyBtn.classList.add('hidden');
+      } else {
+        applyBtn.classList.remove('hidden');
+      }
+
+      const modal = document.getElementById('plotTwistModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function applyCurrentTwistEffect() {
+      if (!currentTwist) return;
+      const note = document.getElementById('twistAutoEffectNote');
+
+      let maxIdx = 0;
+      let minIdx = 0;
+      state.teams.forEach((t, i) => {
+        if (t.score > state.teams[maxIdx].score) maxIdx = i;
+        if (t.score < state.teams[minIdx].score) minIdx = i;
+      });
+
+      if (currentTwist.type === 'SWAP_FIRST_LAST') {
+        const temp = state.teams[maxIdx].score;
+        state.teams[maxIdx].score = state.teams[minIdx].score;
+        state.teams[minIdx].score = temp;
+        note.textContent = `Swapped scores between ${state.teams[maxIdx].name} and ${state.teams[minIdx].name}!`;
+      } else if (currentTwist.type === 'ACTIVATE_3X') {
+        state.stakesMultiplier = 3;
+        updateStakesUI();
+        note.textContent = '3X JEOPARDY STAKES are now LIVE for the next spin!';
+      } else if (currentTwist.type === 'INSTANT_STEAL_2') {
+        if (maxIdx !== minIdx) {
+          state.teams[maxIdx].score -= 2;
+          state.teams[minIdx].score += 2;
+          note.textContent = `${state.teams[minIdx].name} stole 2 points from ${state.teams[maxIdx].name}!`;
+        } else {
+          note.textContent = 'Teams are tied—no points stolen!';
+        }
+      }
+
+      playFanfare();
+      triggerConfetti();
+      note.classList.remove('hidden');
+      document.getElementById('applyTwistBtn').classList.add('hidden');
+      saveState();
+      renderTeams();
+    }
+
+    function closePlotTwistModal() {
+      const modal = document.getElementById('plotTwistModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleDoubleStakes() {
+      state.stakesMultiplier = state.stakesMultiplier === 1 ? 2 : 1;
+      playScorePop(state.stakesMultiplier > 1);
+      updateStakesUI();
+      saveState();
+      drawWheel(performance.now());
+    }
+
+    function updateStakesUI() {
+      const btn = document.getElementById('toggle2xBtn');
+      const dot = document.getElementById('stakesDot');
+      const label = document.getElementById('stakesBtnLabel');
+      const banner = document.getElementById('stakesBadgeBanner');
+      const body = document.getElementById('appBody');
+
+      body.classList.remove('stakes-2x-bg', 'stakes-3x-bg');
+
+      if (state.stakesMultiplier === 3) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-black tracking-wide border transition-all duration-200 bg-rose-500/25 border-rose-400 text-rose-200 shadow-lg shadow-rose-500/25';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping';
+        label.textContent = '3X STAKES';
+        banner.textContent = '🚨 3X JEOPARDY';
+        banner.classList.remove('hidden');
+        body.classList.add('stakes-3x-bg');
+      } else if (state.stakesMultiplier === 2) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-black tracking-wide border transition-all duration-200 bg-amber-500/20 border-amber-400 text-amber-300 shadow-lg shadow-amber-500/20';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+        label.textContent = '2X STAKES';
+        banner.textContent = '🔥 2X STAKES';
+        banner.classList.remove('hidden');
+        body.classList.add('stakes-2x-bg');
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide border transition-all duration-200 bg-slate-900/90 border-slate-700 text-slate-300 hover:border-amber-400/60';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        label.textContent = '2X STAKES';
+        banner.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 7. EDIT WHEEL SLICES MODAL & RESET CONTROLS
+    // =========================================================================
+    function openEditorModal() {
+      cancelEditSlice();
+      renderEditorList();
+      const modal = document.getElementById('editorModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditorModal() {
+      const modal = document.getElementById('editorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderEditorList() {
+      const list = document.getElementById('editorSlicesList');
+      list.innerHTML = '';
+
+      state.slices.forEach((slice, idx) => {
+        const item = document.createElement('div');
+        item.className = `flex items-center justify-between gap-3 p-3 rounded-xl border ${
+          slice.active ? 'bg-slate-900/95 border-slate-700' : 'bg-slate-950/60 border-slate-800/60 opacity-55'
+        }`;
+
+        item.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-black uppercase">${escapeHtml(slice.category)}</span>
+              <span class="font-bold text-sm text-white truncate">${escapeHtml(slice.title)}</span>
+              <span class="text-xs text-slate-400">(${slice.duration}s)</span>
+            </div>
+            <p class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(slice.activeTask)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="startEditSlice(${idx})"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              ✏️ Edit
+            </button>
+            <button onclick="toggleSliceActive(${idx})"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold border transition ${
+                slice.active
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                  : 'bg-slate-800 border-slate-700 text-slate-400'
+              }">
+              ${slice.active ? 'Active' : 'Used'}
+            </button>
+            ${state.slices.length > 3 ? `
+              <button onclick="deleteSlice(${idx})" title="Delete Slice" class="p-1.5 text-slate-500 hover:text-rose-400 text-xs">🗑</button>
+            ` : ''}
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function startEditSlice(idx) {
+      const slice = state.slices[idx];
+      if (!slice) return;
+      document.getElementById('editingSliceId').value = slice.id;
+      document.getElementById('sliceFormTitle').value = slice.title;
+      document.getElementById('sliceFormCategory').value = slice.category;
+      document.getElementById('sliceFormDuration').value = String(slice.duration || 30);
+      document.getElementById('sliceFormActiveTask').value = slice.activeTask;
+      document.getElementById('sliceFormRoomTask').value = slice.roomTask;
+
+      document.getElementById('editorFormHeading').textContent = `✏️ Editing: ${slice.title}`;
+      document.getElementById('sliceFormSubmitBtn').textContent = 'Save Changes';
+      document.getElementById('cancelEditSliceBtn').classList.remove('hidden');
+    }
+
+    function cancelEditSlice() {
+      document.getElementById('editingSliceId').value = '';
+      document.getElementById('sliceFormTitle').value = '';
+      document.getElementById('sliceFormCategory').value = '';
+      document.getElementById('sliceFormDuration').value = '30';
+      document.getElementById('sliceFormActiveTask').value = '';
+      document.getElementById('sliceFormRoomTask').value = '';
+
+      document.getElementById('editorFormHeading').textContent = '+ Add Custom Challenge Slice';
+      document.getElementById('sliceFormSubmitBtn').textContent = '+ Add to Wheel';
+      document.getElementById('cancelEditSliceBtn').classList.add('hidden');
+    }
+
+    function handleSaveSliceForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editingSliceId').value;
+      const title = document.getElementById('sliceFormTitle').value.trim();
+      const category = document.getElementById('sliceFormCategory').value.trim().toUpperCase();
+      const duration = parseInt(document.getElementById('sliceFormDuration').value, 10) || 30;
+      const activeTask = document.getElementById('sliceFormActiveTask').value.trim();
+      const roomTask = document.getElementById('sliceFormRoomTask').value.trim();
+
+      if (!title || !activeTask || !roomTask) return;
+
+      if (editId) {
+        const existing = state.slices.find(s => s.id === editId);
+        if (existing) {
+          existing.title = title;
+          existing.category = category || 'CUSTOM';
+          existing.duration = duration;
+          existing.activeTask = activeTask;
+          existing.roomTask = roomTask;
+        }
+      } else {
+        state.slices.push({
+          id: 'custom_' + Date.now(),
+          title,
+          category: category || 'CUSTOM',
+          duration,
+          activeTask,
+          roomTask,
+          active: true
+        });
+      }
+
+      cancelEditSlice();
+      saveState();
+      renderEditorList();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+    }
+
+    function toggleSliceActive(idx) {
+      const activeCount = state.slices.filter(s => s.active).length;
+      if (state.slices[idx].active && activeCount <= 2) return;
+      state.slices[idx].active = !state.slices[idx].active;
+      saveState();
+      renderEditorList();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+    }
+
+    function deleteSlice(idx) {
+      if (state.slices.length <= 3) return;
+      state.slices.splice(idx, 1);
+      saveState();
+      renderEditorList();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+    }
+
+    function restoreAllSlices() {
+      state.slices.forEach(s => s.active = true);
+      saveState();
+      renderEditorList();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+    }
+
+    function updateSliceCountUI() {
+      const total = state.slices.length;
+      const active = state.slices.filter(s => s.active).length;
+      document.getElementById('activeSlicesCount').textContent = `${active} / ${total} Challenges Active`;
+
+      const quickRestore = document.getElementById('quickRestoreBtn');
+      if (active < total) {
+        quickRestore.classList.remove('hidden');
+      } else {
+        quickRestore.classList.add('hidden');
+      }
+    }
+
+    function toggleMute() {
+      state.muted = !state.muted;
+      updateMuteUI();
+      saveState();
+      if (!state.muted) {
+        initAudio();
+        playScorePop(true);
+      } else {
+        stopSpinTensionBGM();
+      }
+    }
+
+    function updateMuteUI() {
+      const btn = document.getElementById('soundToggleBtn');
+      btn.textContent = state.muted ? '🔇' : '🔊';
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetScoresAndWheel() {
+      state.teams.forEach(t => t.score = 0);
+      state.activeTeamIndex = 0;
+      state.slices.forEach(s => s.active = true);
+      state.stakesMultiplier = 1;
+      saveState();
+      renderTeams();
+      updateStakesUI();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+      closeResetModal();
+    }
+
+    function factoryResetGame() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+        activeTeamIndex: 0,
+        slices: JSON.parse(JSON.stringify(DEFAULT_SLICES)),
+        stakesMultiplier: 1,
+        spinDurationSec: 8.5,
+        muted: state.muted
+      };
+      saveState();
+      renderTeams();
+      updateDurationUI();
+      updateStakesUI();
+      updateSliceCountUI();
+      drawWheel(performance.now());
+      closeResetModal();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      loadState();
+      renderTeams();
+      updateDurationUI();
+      updateStakesUI();
+      updateMuteUI();
+      updateSliceCountUI();
+      resizeCanvas();
+      requestAnimationFrame(updatePhysicsLoop);
+    };
+  </script>
+</body>
+</html>
